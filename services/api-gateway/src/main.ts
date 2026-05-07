@@ -2,16 +2,18 @@
 import bodyParser from 'body-parser';
 import cors from 'cors';
 import axios from 'axios';
+import rateLimit from 'express-rate-limit';
 
 // ==============================
 // CONFIG
 // ==============================
 const LOAN_CORE_SERVERS = (
   process.env.LOAN_CORE_SERVERS ||
-  'http://localhost:3001,http://localhost:3002'
+  process.env.LOAN_CORE_URL ||
+  'http://loan-core:3000'
 ).split(',');
 
-const AUDIT_URL = process.env.AUDIT_URL || 'http://localhost:3010';
+const AUDIT_URL = process.env.AUDIT_URL || 'http://audit:3010';
 const PORT = Number(process.env.PORT || 3000);
 
 // ==============================
@@ -20,6 +22,39 @@ const PORT = Number(process.env.PORT || 3000);
 const app = express();
 app.use(cors());
 app.use(bodyParser.json());
+
+// ==============================
+// RATE LIMITING
+// ==============================
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // Limit each IP to 100 requests per windowMs
+  message: {
+    error: 'Too many requests from this IP, please try again later.',
+    retryAfter: '15 minutes'
+  },
+  standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
+  legacyHeaders: false, // Disable the `X-RateLimit-*` headers
+  skip: (req) => {
+    // Skip health check from rate limiting
+    return req.path === '/health';
+  }
+});
+
+// Stricter limiter for loan application (prevent spam applications)
+const loanApplyLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5, // Limit loan applications to 5 per 15 minutes per IP
+  message: {
+    error: 'Too many loan applications from this IP, please try again later.',
+    retryAfter: '15 minutes'
+  },
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
+// Apply global rate limiting to all requests
+app.use(globalLimiter);
 
 // ==============================
 // SIMPLE LOGGER
@@ -75,7 +110,7 @@ app.get('/health', async (_req, res) => {
 // ==============================
 // LOAN APPLY (WITH LOAD BALANCING)
 // ==============================
-app.post('/api/loans/apply', async (req: Request, res: Response) => {
+app.post('/api/loans/apply', loanApplyLimiter, async (req: Request, res: Response) => {
   const payload = req.body;
   const target = getLoanService();
 

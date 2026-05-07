@@ -5,10 +5,12 @@ FROM node:18-alpine AS builder
 
 WORKDIR /app
 
-COPY package*.json ./
+# Copy package files from api-gateway
+COPY services/api-gateway/package*.json ./
 RUN npm install
 
-COPY . .
+# Copy source code
+COPY services/api-gateway/ ./
 RUN npm run build   # 🔥 ini yang bikin dist/
 
 # ======================
@@ -18,7 +20,7 @@ FROM node:18-alpine
 
 WORKDIR /app
 
-COPY package*.json ./
+COPY services/api-gateway/package*.json ./
 RUN npm install --only=production
 
 COPY --from=builder /app/dist ./dist

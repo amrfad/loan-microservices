@@ -2,7 +2,7 @@
   "name": "risk",
   "version": "0.1.0",
   "scripts": {
-    "start": "node dist/main.js",
+    "start": "node dist/src/main.js",
     "start:dev": "ts-node src/main.ts",
     "build": "tsc -p ."
   },

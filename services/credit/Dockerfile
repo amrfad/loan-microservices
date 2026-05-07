@@ -1,6 +1,15 @@
 FROM node:18-alpine
+
 WORKDIR /app
-COPY package*.json ./
+
+# Copy package files from credit service
+COPY services/credit/package*.json ./
 RUN npm install
-COPY . .
-CMD ["node", "dist/main.js"]
+
+# Copy source code and libs
+COPY services/credit/ ./
+COPY libs/ ./libs/
+
+RUN npm run build
+
+CMD ["node", "dist/src/main.js"]

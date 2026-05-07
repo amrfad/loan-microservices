@@ -9,11 +9,11 @@
     "skipLibCheck": true,
     "baseUrl": ".",
     "paths": {
-      "@libs/kafka": ["../../libs/kafka/src/kafka.provider"]
+      "@libs/kafka": ["./libs/kafka/src/kafka.provider"]
     }
   },
   "include": [
     "src/**/*",
-    "../../libs/kafka/src/**/*"
+    "libs/kafka/src/**/*"
   ]
 }

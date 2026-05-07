@@ -1,15 +1,17 @@
 FROM node:18
 
-WORKDIR /app
-
-COPY . .
-
 WORKDIR /app/services/audit
+
+# Copy package files first for better layer caching
+COPY services/audit/package*.json ./
 
 RUN npm install
 RUN npm install -D @types/express @types/node
 
+# Copy source code and libs
+COPY services/audit/ ./
+COPY libs/ ./libs/
+
 RUN npm run build
-RUN find /app/services/audit -name main.js
- 
-CMD ["node", "dist/services/audit/src/main.js"]
+
+CMD ["node", "dist/src/main.js"]
